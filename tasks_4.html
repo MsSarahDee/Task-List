@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>my tasks</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --coral:#e8714a;--coral-dim:#b85535;--coral-text:#f0a080;
+  --bg0:#0a0a0a;--bg1:#141414;--bg2:#1e1e1e;--bg3:#272727;--bg4:#303030;
+  --bd:rgba(255,255,255,0.08);--bd2:rgba(255,255,255,0.15);--bd3:rgba(255,255,255,0.25);
+  --text1:#f0ede8;--text2:#a89f96;--text3:#5a5450;
+  --danger:#e05252;--warn:#d4883a;--success:#4caf7d;--purple:#9b7fd4;--blue:#5b9bd5;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;color:var(--text1);background:var(--bg0);min-height:100vh;display:flex;justify-content:center;padding:0}
+#app{display:flex;flex-direction:column;width:100%;max-width:720px;height:100vh;overflow:hidden;background:var(--bg1);border-left:0.5px solid var(--bd);border-right:0.5px solid var(--bd)}
+
+/* topbar */
+#topbar{display:flex;align-items:center;gap:5px;padding:10px 12px;border-bottom:0.5px solid var(--bd);background:var(--bg0);flex-shrink:0;flex-wrap:wrap}
+#topbar h1{font-size:15px;font-weight:600;flex:1;min-width:60px;color:var(--coral-text);letter-spacing:0.03em}
+.view-btn{font-size:11px;padding:4px 9px;border:0.5px solid var(--bd2);border-radius:20px;background:transparent;cursor:pointer;color:var(--text2);white-space:nowrap}
+.view-btn:hover{border-color:var(--coral);color:var(--coral-text)}
+.view-btn.active{background:var(--coral);border-color:var(--coral);color:#fff;font-weight:500}
+.icon-btn{background:none;border:0.5px solid var(--bd2);border-radius:6px;cursor:pointer;color:var(--text2);padding:4px 8px;font-size:12px;white-space:nowrap}
+.icon-btn:hover{border-color:var(--coral);color:var(--coral-text)}
+
+/* today strip */
+#today-strip{padding:8px 12px;background:var(--bg0);border-bottom:0.5px solid var(--bd);flex-shrink:0}
+.strip-label{font-size:10px;color:var(--text3);margin-bottom:6px;display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:0.06em}
+#today-nudge{color:var(--warn);font-size:10px;text-transform:none;letter-spacing:0}
+#today-slots{display:flex;gap:6px}
+.today-slot{flex:1;min-height:32px;border:0.5px dashed var(--bd2);border-radius:6px;display:flex;align-items:center;padding:0 8px;font-size:11px;color:var(--text3);cursor:pointer;background:var(--bg1)}
+.today-slot.filled{border-style:solid;border-color:var(--coral-dim);color:var(--text1);background:var(--bg2);justify-content:space-between}
+.today-slot-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.unpin-btn{font-size:10px;color:var(--text3);cursor:pointer;padding:2px;flex-shrink:0}
+.unpin-btn:hover{color:var(--coral)}
+
+/* layout */
+#body{display:flex;flex:1;overflow:hidden}
+#sidebar{width:138px;border-right:0.5px solid var(--bd);overflow-y:auto;background:var(--bg0);flex-shrink:0}
+.sb-section{padding:6px 0}
+.sb-section-label{font-size:9px;color:var(--text3);padding:4px 10px 2px;text-transform:uppercase;letter-spacing:0.08em}
+.sb-item{padding:5px 10px;font-size:12px;color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:5px;user-select:none;border-left:2px solid transparent}
+.sb-item:hover{color:var(--text1);background:var(--bg2)}
+.sb-item.active{color:var(--coral-text);background:var(--bg2);border-left-color:var(--coral)}
+.sb-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.sb-sub{padding:3px 10px 3px 22px;font-size:11px;color:var(--text3);cursor:pointer;border-left:2px solid transparent}
+.sb-sub:hover{color:var(--text1);background:var(--bg2)}
+.sb-sub.active{color:var(--coral-text);background:var(--bg2);border-left-color:var(--coral-dim)}
+
+/* main */
+#main{flex:1;overflow-y:auto;padding:10px 12px}
+#add-bar{display:flex;gap:6px;margin-bottom:10px}
+#add-bar input{flex:1;font-size:13px;padding:7px 10px;border:0.5px solid var(--bd2);border-radius:6px;background:var(--bg2);color:var(--text1);outline:none}
+#add-bar input:focus{border-color:var(--coral)}
+#add-bar button{padding:7px 14px;background:var(--coral);color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:16px;font-weight:600}
+#add-bar button:hover{background:var(--coral-dim)}
+
+/* task cards */
+.task-card{border:0.5px solid var(--bd);border-radius:8px;margin-bottom:6px;background:var(--bg2);overflow:visible}
+.task-card.overdue .task-header{border-left:3px solid var(--danger);border-radius:7px 7px 0 0}
+.task-card.today-due .task-header{border-left:3px solid var(--warn);border-radius:7px 7px 0 0}
+.task-header{display:flex;align-items:center;gap:6px;padding:8px 10px;cursor:pointer}
+.status-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;cursor:pointer;border:0.5px solid var(--bd2)}
+.status-not-started{background:#444}
+.status-in-progress{background:var(--blue)}
+.status-for-later{background:var(--purple)}
+.task-title{flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text1)}
+.task-title.archived{text-decoration:line-through;color:var(--text3)}
+.task-meta{display:flex;align-items:center;gap:3px;flex-shrink:0}
+.meta-btn{background:none;border:none;cursor:pointer;font-size:13px;color:var(--text3);padding:2px;line-height:1;display:flex;align-items:center}
+.meta-btn:hover{color:var(--coral-text)}
+.pin-active{color:var(--coral)!important}
+.due-chip{font-size:10px;padding:2px 5px;border-radius:10px;background:var(--bg3);border:0.5px solid var(--bd);color:var(--text2);white-space:nowrap}
+.due-chip.overdue{background:rgba(224,82,82,0.15);color:var(--danger);border-color:rgba(224,82,82,0.3)}
+.due-chip.today{background:rgba(212,136,58,0.15);color:var(--warn);border-color:rgba(212,136,58,0.3)}
+.tag-chip{font-size:10px;padding:2px 5px;border-radius:10px;background:var(--bg3);border:0.5px solid var(--bd);color:var(--text2);white-space:nowrap;max-width:68px;overflow:hidden;text-overflow:ellipsis}
+.subtask-count{font-size:10px;color:var(--text3);padding:1px 5px;background:var(--bg3);border-radius:10px;border:0.5px solid var(--bd)}
+.task-body{padding:0 10px 10px;border-top:0.5px solid var(--bd);display:none}
+.task-body.open{display:block}
+.task-body-row{display:flex;gap:7px;margin-top:8px;align-items:center;flex-wrap:wrap}
+.task-body-row label{font-size:11px;color:var(--text3);min-width:52px}
+.task-body-row input[type=text],.task-body-row input[type=date],.task-body-row select{font-size:12px;padding:5px 7px;border:0.5px solid var(--bd2);border-radius:5px;background:var(--bg3);color:var(--text1);flex:1;min-width:0;outline:none}
+.task-body-row input:focus,.task-body-row select:focus{border-color:var(--coral)}
+.notes-field{width:100%;font-size:12px;padding:5px 7px;border:0.5px solid var(--bd2);border-radius:5px;background:var(--bg3);color:var(--text1);resize:none;font-family:inherit;outline:none}
+.notes-field:focus{border-color:var(--coral)}
+.subtasks-section{margin-top:10px}
+.subtasks-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px}
+.subtask-row{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:0.5px solid var(--bd)}
+.subtask-row:last-child{border-bottom:none}
+.subtask-check{width:13px;height:13px;border-radius:3px;border:0.5px solid var(--bd2);cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--bg3);font-size:9px;color:#fff}
+.subtask-check.done{background:var(--success);border-color:var(--success)}
+.subtask-text{flex:1;font-size:12px;color:var(--text1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.subtask-text.done{text-decoration:line-through;color:var(--text3)}
+.subtask-del{background:none;border:none;cursor:pointer;font-size:12px;color:var(--text3);padding:0 2px}
+.subtask-del:hover{color:var(--danger)}
+.add-subtask-row{display:flex;gap:5px;margin-top:6px}
+.add-subtask-row input{flex:1;font-size:12px;padding:4px 7px;border:0.5px solid var(--bd2);border-radius:5px;background:var(--bg3);color:var(--text1);outline:none}
+.add-subtask-row input:focus{border-color:var(--coral)}
+.add-subtask-row button{font-size:12px;padding:4px 9px;border:0.5px solid var(--bd2);border-radius:5px;background:var(--bg3);cursor:pointer;color:var(--text2)}
+.add-subtask-row button:hover{border-color:var(--coral);color:var(--coral-text)}
+.move-menu{position:relative;display:inline-block}
+.move-dropdown{position:absolute;right:0;top:100%;background:var(--bg3);border:0.5px solid var(--bd2);border-radius:8px;z-index:200;white-space:nowrap;overflow:hidden;min-width:140px}
+.move-dropdown button{display:block;width:100%;padding:7px 13px;font-size:12px;text-align:left;background:none;border:none;cursor:pointer;color:var(--text2)}
+.move-dropdown button:hover{background:var(--bg2);color:var(--coral-text)}
+.section-header{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;padding:2px 0 8px}
+.empty-state{text-align:center;padding:40px 20px;color:var(--text3);font-size:13px}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:500;display:flex;align-items:flex-start;justify-content:center;padding-top:40px;overflow-y:auto}
+.modal{background:var(--bg2);border:0.5px solid var(--bd2);border-radius:12px;width:94%;max-width:480px;padding:20px;position:relative}
+.modal h2{font-size:15px;font-weight:600;color:var(--coral-text);margin-bottom:16px}
+.modal-close{position:absolute;top:14px;right:14px;background:none;border:none;cursor:pointer;color:var(--text3);font-size:18px}
+.modal-close:hover{color:var(--text1)}
+
+/* category editor */
+.cat-row{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:0.5px solid var(--bd)}
+.cat-row:last-child{border-bottom:none}
+.cat-dot-pick{width:12px;height:12px;border-radius:50%;cursor:pointer;border:0.5px solid var(--bd2);flex-shrink:0}
+.cat-name-input{flex:1;font-size:13px;padding:4px 7px;border:0.5px solid var(--bd2);border-radius:5px;background:var(--bg3);color:var(--text1);outline:none}
+.cat-name-input:focus{border-color:var(--coral)}
+.cat-del-btn{background:none;border:none;cursor:pointer;color:var(--text3);font-size:14px;padding:2px 4px}
+.cat-del-btn:hover{color:var(--danger)}
+.cat-expand-btn{background:none;border:none;cursor:pointer;color:var(--text3);font-size:12px;padding:2px 4px}
+.cat-expand-btn:hover{color:var(--coral-text)}
+.tags-area{padding:6px 0 4px 16px}
+.tag-pill-row{display:flex;align-items:center;gap:5px;margin-bottom:4px}
+.tag-pill-input{font-size:12px;padding:3px 7px;border:0.5px solid var(--bd2);border-radius:5px;background:var(--bg3);color:var(--text1);outline:none;flex:1}
+.tag-pill-input:focus{border-color:var(--coral)}
+.tag-del{background:none;border:none;cursor:pointer;color:var(--text3);font-size:12px}
+.tag-del:hover{color:var(--danger)}
+.add-tag-row{display:flex;gap:5px;margin-top:4px}
+.add-tag-row input{flex:1;font-size:12px;padding:3px 7px;border:0.5px solid var(--bd2);border-radius:5px;background:var(--bg3);color:var(--text1);outline:none}
+.add-tag-row input:focus{border-color:var(--coral)}
+.add-tag-row button{font-size:11px;padding:3px 8px;border:0.5px solid var(--bd2);border-radius:5px;background:var(--bg3);cursor:pointer;color:var(--text2)}
+.add-tag-row button:hover{border-color:var(--coral);color:var(--coral-text)}
+.add-cat-row{display:flex;gap:6px;margin-top:14px;padding-top:12px;border-top:0.5px solid var(--bd)}
+.add-cat-row input{flex:1;font-size:13px;padding:6px 9px;border:0.5px solid var(--bd2);border-radius:6px;background:var(--bg3);color:var(--text1);outline:none}
+.add-cat-row input:focus{border-color:var(--coral)}
+.add-cat-row button{padding:6px 12px;background:var(--coral);color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:13px}
+.add-cat-row button:hover{background:var(--coral-dim)}
+.modal-actions{display:flex;gap:8px;margin-top:16px;justify-content:flex-end}
+.btn-secondary{padding:7px 14px;background:transparent;border:0.5px solid var(--bd2);border-radius:6px;cursor:pointer;color:var(--text2);font-size:13px}
+.btn-secondary:hover{border-color:var(--coral);color:var(--coral-text)}
+.btn-primary{padding:7px 14px;background:var(--coral);color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:13px}
+.btn-primary:hover{background:var(--coral-dim)}
+
+/* export/import modal */
+.data-textarea{width:100%;height:140px;font-size:11px;padding:8px;border:0.5px solid var(--bd2);border-radius:6px;background:var(--bg3);color:var(--text2);font-family:monospace;resize:none;outline:none;margin-top:8px}
+.modal-note{font-size:11px;color:var(--text3);margin-top:6px;line-height:1.5}
+.modal-section-label{font-size:11px;color:var(--text2);margin-top:14px;margin-bottom:2px;font-weight:500}
+
+/* dot color palette */
+.dot-palette{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.dot-swatch{width:16px;height:16px;border-radius:50%;cursor:pointer;border:2px solid transparent}
+.dot-swatch:hover{border-color:var(--text2)}
+.dot-swatch.selected{border-color:var(--text1)}
+
+/* scrollbar */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bd2);border-radius:2px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <h1>&#9733; my tasks</h1>
+    <button class="view-btn active" onclick="setView('active')">active</button>
+    <button class="view-btn" onclick="setView('bydate')">by date</button>
+    <button class="view-btn" onclick="setView('done')">done</button>
+    <button class="view-btn" onclick="setView('hold')">on hold</button>
+    <button class="view-btn" onclick="setView('transformed')">transformed</button>
+    <button class="icon-btn" onclick="openCatModal()" title="edit categories">&#9965; cats</button>
+    <button class="icon-btn" onclick="openDataModal()" title="export / import">&#8645; data</button>
+  </div>
+  <div id="today-strip">
+    <div class="strip-label">
+      <span>&#9312; today's focus</span>
+      <span id="today-nudge"></span>
+    </div>
+    <div id="today-slots"></div>
+  </div>
+  <div id="body">
+    <div id="sidebar"></div>
+    <div id="main">
+      <div id="add-bar">
+        <input id="new-task-input" type="text" placeholder="add a task..." onkeydown="if(event.key==='Enter')addTask()"/>
+        <button onclick="addTask()">+</button>
+      </div>
+      <div id="task-list"></div>
+    </div>
+  </div>
+</div>
+<div id="modal-container"></div>
+
+<script>
+const DOT_COLORS=['#e8714a','#c084fc','#60a5fa','#4ade80','#f59e0b','#f472b6','#34d399','#fb923c','#a78bfa','#94a3b8','#e05252','#5b9bd5'];
+
+const DEFAULT_CATS=[
+  {name:'Crafty',color:'#c084fc',tags:['Crochet','Scrapbooking','Embroidery','Random Craft']},
+  {name:'House',color:'#60a5fa',tags:['General','Repairs','Cleaning','Shopping','Admin']},
+  {name:'Yard',color:'#4ade80',tags:['Front Yard','Back Yard','Side Yard']},
+  {name:'Learning',color:'#f59e0b',tags:['Personal','Professional']},
+  {name:'Goals',color:'#e8714a',tags:['General']},
+  {name:'To Do',color:'#94a3b8',tags:['Calls to Make','Medical','Health & Beauty','Chris','Travel','Errands','General']}
+];
+
+let state={tasks:[],cats:[],view:'active',catFilter:null,subFilter:null,openMenuId:null,expandedCat:null};
+
+function loadState(){
+  try{
+    const s=JSON.parse(localStorage.getItem('tasks_v5')||'null');
+    if(s){
+      if(s.tasks)state.tasks=s.tasks;
+      if(s.cats&&s.cats.length)state.cats=s.cats;
+      else state.cats=JSON.parse(JSON.stringify(DEFAULT_CATS));
+    } else {
+      state.cats=JSON.parse(JSON.stringify(DEFAULT_CATS));
+    }
+  }catch(e){state.cats=JSON.parse(JSON.stringify(DEFAULT_CATS));}
+}
+function saveState(){
+  try{localStorage.setItem('tasks_v5',JSON.stringify({tasks:state.tasks,cats:state.cats}));}catch(e){}
+}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2);}
+function getCat(name){return state.cats.find(c=>c.name===name)||state.cats[0]||{name:'',color:'#94a3b8',tags:[]};}
+function getCatColor(name){return getCat(name).color||'#94a3b8';}
+
+function addTask(){
+  const inp=document.getElementById('new-task-input');
+  const title=inp.value.trim();if(!title)return;
+  const cat=state.catFilter||(state.cats[0]?state.cats[0].name:'');
+  state.tasks.unshift({id:uid(),title,cat,sub:state.subFilter||'',zone:'active',status:'not-started',pinned:false,due:'',notes:'',subtasks:[],expanded:false});
+  inp.value='';saveState();render();
+}
+function getTodayStr(){return new Date().toISOString().slice(0,10);}
+function getDueLabel(due){if(!due)return null;const t=getTodayStr();return due<t?'overdue':due===t?'today':'future';}
+function formatDue(due){if(!due)return'';const[y,m,d]=due.split('-');return m+'/'+d;}
+function setView(v){state.view=v;render();}
+
+function buildSidebar(){
+  const sb=document.getElementById('sidebar');
+  let h='<div class="sb-section"><div class="sb-section-label">views</div>';
+  for(const[v,label]of[['active','Active'],['bydate','By Date'],['done','Done'],['hold','On Hold'],['transformed','Transformed']]){
+    h+=`<div class="sb-item${state.view===v&&!state.catFilter?' active':''}" onclick="state.catFilter=null;state.subFilter=null;setView('${v}')">${label}</div>`;
+  }
+  h+='</div><div class="sb-section"><div class="sb-section-label">categories</div>';
+  for(const cat of state.cats){
+    const isActive=state.catFilter===cat.name;
+    h+=`<div class="sb-item${isActive?' active':''}" onclick="state.catFilter='${esc(cat.name)}';state.subFilter=null;state.view='active';render()">
+      <span class="sb-dot" style="background:${cat.color}"></span>${esc(cat.name)}
+    </div>`;
+    if(isActive&&cat.tags&&cat.tags.length){
+      h+=`<div class="sb-sub${!state.subFilter?' active':''}" onclick="state.subFilter=null;render()">all</div>`;
+      for(const tag of cat.tags){
+        h+=`<div class="sb-sub${state.subFilter===tag?' active':''}" onclick="state.subFilter='${esc(tag)}';render()">${esc(tag)}</div>`;
+      }
+    }
+  }
+  h+='</div>';sb.innerHTML=h;
+}
+
+function getFilteredTasks(){
+  let tasks=state.tasks;
+  if(state.view==='bydate'){tasks=tasks.filter(t=>t.zone==='active'&&t.due);return[...tasks].sort((a,b)=>a.due.localeCompare(b.due));}
+  tasks=tasks.filter(t=>t.zone===state.view);
+  if(state.catFilter)tasks=tasks.filter(t=>t.cat===state.catFilter);
+  if(state.subFilter)tasks=tasks.filter(t=>t.sub===state.subFilter);
+  return tasks;
+}
+
+function toggleExpand(id){const t=state.tasks.find(t=>t.id===id);if(t)t.expanded=!t.expanded;saveState();render();}
+function togglePin(id,e){
+  e.stopPropagation();const t=state.tasks.find(t=>t.id===id);if(!t)return;
+  if(!t.pinned&&state.tasks.filter(t=>t.pinned&&t.zone==='active').length>=3){alert('max 3 pinned tasks');return;}
+  t.pinned=!t.pinned;saveState();render();
+}
+function cycleStatus(id,e){
+  e.stopPropagation();const t=state.tasks.find(t=>t.id===id);if(!t)return;
+  const c=['not-started','in-progress','for-later'];t.status=c[(c.indexOf(t.status)+1)%c.length];saveState();render();
+}
+function moveTask(id,zone){
+  const t=state.tasks.find(t=>t.id===id);if(t){t.zone=zone;if(zone!=='active')t.pinned=false;}
+  state.openMenuId=null;saveState();render();
+}
+function openMoveMenu(id,e){e.stopPropagation();state.openMenuId=state.openMenuId===id?null:id;render();}
+function updateField(id,field,val){const t=state.tasks.find(t=>t.id===id);if(t)t[field]=val;saveState();if(field==='cat')render();}
+function addSubtask(id){
+  const inp=document.getElementById('sub-inp-'+id);if(!inp)return;
+  const text=inp.value.trim();if(!text)return;
+  const t=state.tasks.find(t=>t.id===id);if(t){t.subtasks=t.subtasks||[];t.subtasks.push({id:uid(),text,done:false});}
+  saveState();render();
+}
+function toggleSubtask(tid,sid){const t=state.tasks.find(t=>t.id===tid);if(t){const s=t.subtasks.find(s=>s.id===sid);if(s)s.done=!s.done;}saveState();render();}
+function deleteSubtask(tid,sid){const t=state.tasks.find(t=>t.id===tid);if(t)t.subtasks=t.subtasks.filter(s=>s.id!==sid);saveState();render();}
+function deleteTask(id,e){
+  e.stopPropagation();if(!confirm('delete this task?'))return;
+  state.tasks=state.tasks.filter(t=>t.id!==id);saveState();render();
+}
+
+function renderTodayStrip(){
+  const pinned=state.tasks.filter(t=>t.pinned&&t.zone==='active');
+  document.getElementById('today-nudge').textContent=pinned.length===0?'pin tasks to set your focus':pinned.length<3?`${3-pinned.length} slot${3-pinned.length>1?'s':''} open`:'all set!';
+  let h='';
+  for(let i=0;i<3;i++){
+    const p=pinned[i];
+    h+=p?`<div class="today-slot filled"><span class="today-slot-text">${esc(p.title)}</span><span class="unpin-btn" onclick="togglePin('${p.id}',event)">&#x2715;</span></div>`
+        :`<div class="today-slot" onclick="document.getElementById('new-task-input').focus()">&#9697; empty</div>`;
+  }
+  document.getElementById('today-slots').innerHTML=h;
+}
+
+function renderTasks(){
+  const tasks=getFilteredTasks();
+  const list=document.getElementById('task-list');
+  if(!tasks.length){
+    const lbl={active:'no active tasks',bydate:'no tasks with due dates',done:'nothing archived here yet',hold:'nothing on hold',transformed:'nothing transformed yet'};
+    list.innerHTML=`<div class="empty-state">${lbl[state.view]||'nothing here'}</div>`;return;
+  }
+  let h='';
+  if(state.view==='bydate')h+='<div class="section-header">sorted earliest first &mdash; overdue flagged in red</div>';
+  for(const t of tasks){
+    const dl=getDueLabel(t.due);
+    const cc='task-card'+(dl==='overdue'?' overdue':dl==='today'?' today-due':'');
+    const stDone=(t.subtasks||[]).filter(s=>s.done).length;
+    const stTotal=(t.subtasks||[]).length;
+    const dcc='due-chip'+(dl==='overdue'?' overdue':dl==='today'?' today':'');
+    const isArchived=t.zone!=='active';
+    const catObj=getCat(t.cat);
+    const zones=t.zone==='active'
+      ?[['done','&#x2713; done'],['hold','&#x23F8; on hold'],['transformed','&#x2605; transformed']]
+      :[['active','&#x21A9; back to active'],['done','&#x2713; done'],['hold','&#x23F8; on hold'],['transformed','&#x2605; transformed']].filter(z=>z[0]!==t.zone);
+    const catTags=catObj?catObj.tags||[]:[];
+    h+=`<div class="${cc}" id="card-${t.id}">
+      <div class="task-header" onclick="toggleExpand('${t.id}')">
+        <span class="status-dot status-${t.status}" onclick="cycleStatus('${t.id}',event)" title="${{'not-started':'not started','in-progress':'in progress','for-later':'for later'}[t.status]}"></span>
+        <span class="task-title${isArchived?' archived':''}">${esc(t.title)}</span>
+        <div class="task-meta">
+          ${stTotal?`<span class="subtask-count">${stDone}/${stTotal}</span>`:''}
+          ${t.sub?`<span class="tag-chip">${esc(t.sub)}</span>`:''}
+          ${t.due?`<span class="${dcc}">${dl==='overdue'?'! ':''}${formatDue(t.due)}</span>`:''}
+          ${!isArchived?`<button class="meta-btn${t.pinned?' pin-active':''}" onclick="togglePin('${t.id}',event)" title="pin to today">&#x1F4CC;</button>`:''}
+          <div class="move-menu">
+            <button class="meta-btn" onclick="openMoveMenu('${t.id}',event)">&#x2192;</button>
+            ${state.openMenuId===t.id?`<div class="move-dropdown">${zones.map(z=>`<button onclick="moveTask('${t.id}','${z[0]}')">${z[1]}</button>`).join('')}</div>`:''}
+          </div>
+          <button class="meta-btn" onclick="deleteTask('${t.id}',event)">&#x2715;</button>
+          <span style="font-size:11px;color:var(--text3)">${t.expanded?'&#x25B4;':'&#x25BE;'}</span>
+        </div>
+      </div>
+      <div class="task-body${t.expanded?' open':''}">
+        <div class="task-body-row">
+          <label>category</label>
+          <select onchange="updateField('${t.id}','cat',this.value)">
+            ${state.cats.map(c=>`<option${t.cat===c.name?' selected':''}>${esc(c.name)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="task-body-row">
+          <label>tag</label>
+          <select onchange="updateField('${t.id}','sub',this.value)">
+            <option value="">no tag</option>
+            ${catTags.map(s=>`<option${t.sub===s?' selected':''}>${esc(s)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="task-body-row">
+          <label>due date</label>
+          <input type="date" value="${t.due||''}" onchange="updateField('${t.id}','due',this.value)"/>
+        </div>
+        <div class="task-body-row" style="align-items:flex-start">
+          <label style="padding-top:4px">notes</label>
+          <textarea class="notes-field" rows="2" onblur="updateField('${t.id}','notes',this.value)">${esc(t.notes||'')}</textarea>
+        </div>
+        <div class="subtasks-section">
+          <div class="subtasks-label">subtasks &amp; related steps</div>
+          ${(t.subtasks||[]).map(s=>`
+            <div class="subtask-row">
+              <div class="subtask-check${s.done?' done':''}" onclick="toggleSubtask('${t.id}','${s.id}')">${s.done?'&#x2713;':''}</div>
+              <span class="subtask-text${s.done?' done':''}">${esc(s.text)}</span>
+              <button class="subtask-del" onclick="deleteSubtask('${t.id}','${s.id}')">&#x2715;</button>
+            </div>`).join('')}
+          <div class="add-subtask-row">
+            <input id="sub-inp-${t.id}" type="text" placeholder="add a step or related task..." onkeydown="if(event.key==='Enter')addSubtask('${t.id}')"/>
+            <button onclick="addSubtask('${t.id}')">+ add</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+  list.innerHTML=h;
+}
+
+function render(){
+  buildSidebar();renderTodayStrip();renderTasks();
+  const vmap={active:'active',bydate:'by date',done:'done',hold:'on hold',transformed:'transformed'};
+  document.querySelectorAll('.view-btn').forEach(b=>b.classList.toggle('active',vmap[state.view]===b.textContent.trim()));
+}
+
+/* ---- CATEGORY MODAL ---- */
+function openCatModal(){
+  const mc=document.getElementById('modal-container');
+  mc.innerHTML=buildCatModal();
+}
+function buildCatModal(){
+  let rows='';
+  state.cats.forEach((cat,ci)=>{
+    const isExp=state.expandedCat===ci;
+    rows+=`<div class="cat-row" style="flex-direction:column;align-items:stretch">
+      <div style="display:flex;align-items:center;gap:6px">
+        <span class="cat-dot-pick" style="background:${cat.color}" onclick="openColorPick(${ci})" title="change color"></span>
+        <input class="cat-name-input" value="${esc(cat.name)}" onblur="renameCat(${ci},this.value)" placeholder="category name"/>
+        <button class="cat-expand-btn" onclick="toggleCatExpand(${ci})" title="edit tags">${isExp?'&#x25B4;':'&#x25BE;'} tags</button>
+        <button class="cat-del-btn" onclick="deleteCat(${ci})" title="delete category">&#x2715;</button>
+      </div>
+      ${isExp?`<div class="tags-area">
+        ${cat.tags.map((tag,ti)=>`
+          <div class="tag-pill-row">
+            <input class="tag-pill-input" value="${esc(tag)}" onblur="renameTag(${ci},${ti},this.value)"/>
+            <button class="tag-del" onclick="deleteTag(${ci},${ti})">&#x2715;</button>
+          </div>`).join('')}
+        <div class="add-tag-row">
+          <input id="new-tag-${ci}" type="text" placeholder="new tag..." onkeydown="if(event.key==='Enter')addTag(${ci})"/>
+          <button onclick="addTag(${ci})">+ add tag</button>
+        </div>
+      </div>`:''}
+    </div>`;
+  });
+  return `<div class="modal-overlay" onclick="closeCatModal(event)">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal()">&#x2715;</button>
+      <h2>&#9965; edit categories</h2>
+      <div id="cat-rows">${rows}</div>
+      <div class="add-cat-row">
+        <input id="new-cat-input" type="text" placeholder="new category name..." onkeydown="if(event.key==='Enter')addCat()"/>
+        <button onclick="addCat()">+ add</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-primary" onclick="closeModal()">done</button>
+      </div>
+    </div>
+  </div>`;
+}
+function closeCatModal(e){if(e.target.classList.contains('modal-overlay'))closeModal();}
+function closeModal(){document.getElementById('modal-container').innerHTML='';render();}
+function toggleCatExpand(ci){state.expandedCat=state.expandedCat===ci?null:ci;document.getElementById('modal-container').innerHTML=buildCatModal();}
+function renameCat(ci,newName){
+  newName=newName.trim();if(!newName)return;
+  const old=state.cats[ci].name;
+  state.cats[ci].name=newName;
+  state.tasks.forEach(t=>{if(t.cat===old)t.cat=newName;});
+  saveState();
+}
+function deleteCat(ci){
+  const name=state.cats[ci].name;
+  if(!confirm(`delete category "${name}"? tasks in this category will move to the first category.`))return;
+  state.cats.splice(ci,1);
+  const fallback=state.cats[0]?state.cats[0].name:'';
+  state.tasks.forEach(t=>{if(t.cat===name){t.cat=fallback;t.sub='';}});
+  state.expandedCat=null;
+  saveState();document.getElementById('modal-container').innerHTML=buildCatModal();
+}
+function addCat(){
+  const inp=document.getElementById('new-cat-input');
+  const name=inp.value.trim();if(!name)return;
+  const color=DOT_COLORS[state.cats.length%DOT_COLORS.length];
+  state.cats.push({name,color,tags:[]});
+  inp.value='';saveState();document.getElementById('modal-container').innerHTML=buildCatModal();
+}
+function renameTag(ci,ti,val){val=val.trim();if(!val)return;const old=state.cats[ci].tags[ti];state.cats[ci].tags[ti]=val;state.tasks.forEach(t=>{if(t.cat===state.cats[ci].name&&t.sub===old)t.sub=val;});saveState();}
+function deleteTag(ci,ti){state.cats[ci].tags.splice(ti,1);saveState();document.getElementById('modal-container').innerHTML=buildCatModal();}
+function addTag(ci){
+  const inp=document.getElementById('new-tag-'+ci);if(!inp)return;
+  const text=inp.value.trim();if(!text)return;
+  state.cats[ci].tags.push(text);inp.value='';saveState();document.getElementById('modal-container').innerHTML=buildCatModal();
+}
+function openColorPick(ci){
+  const swatches=DOT_COLORS.map(c=>`<span class="dot-swatch${state.cats[ci].color===c?' selected':''}" style="background:${c}" onclick="setCatColor(${ci},'${c}')"></span>`).join('');
+  const existing=document.getElementById('color-pick-'+ci);
+  if(existing){existing.remove();return;}
+  const row=document.querySelectorAll('.cat-row')[ci];
+  const div=document.createElement('div');div.id='color-pick-'+ci;div.className='dot-palette';div.innerHTML=swatches;
+  row.appendChild(div);
+}
+function setCatColor(ci,color){state.cats[ci].color=color;saveState();document.getElementById('modal-container').innerHTML=buildCatModal();}
+
+/* ---- DATA MODAL ---- */
+function openDataModal(){
+  const mc=document.getElementById('modal-container');
+  const exported=JSON.stringify({tasks:state.tasks,cats:state.cats},null,2);
+  mc.innerHTML=`<div class="modal-overlay" onclick="closeDataOverlay(event)">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal()">&#x2715;</button>
+      <h2>&#8645; export &amp; import</h2>
+      <div class="modal-section-label">export your data</div>
+      <div class="modal-note">Copy the text below and save it somewhere safe (Notes app, email to yourself, a text file).</div>
+      <textarea class="data-textarea" readonly onclick="this.select()">${esc(exported)}</textarea>
+      <div style="margin-top:8px">
+        <button class="btn-primary" onclick="copyExport()">copy to clipboard</button>
+        <span id="copy-confirm" style="font-size:11px;color:var(--success);margin-left:8px;display:none">copied!</span>
+      </div>
+      <div class="modal-section-label" style="margin-top:18px">import data</div>
+      <div class="modal-note">Paste previously exported data below. This will replace all current tasks and categories.</div>
+      <textarea class="data-textarea" id="import-textarea" placeholder="paste exported data here..."></textarea>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeModal()">cancel</button>
+        <button class="btn-primary" onclick="doImport()">import &amp; replace</button>
+      </div>
+    </div>
+  </div>`;
+}
+function closeDataOverlay(e){if(e.target.classList.contains('modal-overlay'))closeModal();}
+function copyExport(){
+  const exported=JSON.stringify({tasks:state.tasks,cats:state.cats},null,2);
+  navigator.clipboard.writeText(exported).then(()=>{
+    const el=document.getElementById('copy-confirm');if(el){el.style.display='inline';setTimeout(()=>el.style.display='none',2000);}
+  }).catch(()=>alert('copy failed — please select all and copy manually'));
+}
+function doImport(){
+  const txt=document.getElementById('import-textarea').value.trim();
+  if(!txt){alert('nothing to import');return;}
+  try{
+    const data=JSON.parse(txt);
+    if(!data.tasks||!Array.isArray(data.tasks)){alert('invalid data format');return;}
+    if(!confirm('this will replace all your current tasks and categories. are you sure?'))return;
+    state.tasks=data.tasks;
+    state.cats=data.cats&&data.cats.length?data.cats:JSON.parse(JSON.stringify(DEFAULT_CATS));
+    saveState();closeModal();render();
+  }catch(e){alert('could not parse data — make sure you pasted the full export');}
+}
+
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+document.addEventListener('click',function(e){if(!e.target.closest('.move-menu')&&state.openMenuId){state.openMenuId=null;render();}});
+loadState();render();
+</script>
+</body>
+</html>
